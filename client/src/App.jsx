@@ -29,12 +29,20 @@ function App() {
   }
   async function payDebt(c) { const v = prompt('كم دفع ' + c.name + '؟'); if (!v) return; await post('/customers/' + c.id + '/pay', {amount:Number(v)}); load() }
   async function restock(p) { const v = prompt('كم زدت من ' + p.name + '؟'); if (!v) return; await post('/products/' + p.id + '/restock', {amount:Number(v)}); load() }
+  async function editPrice(p) { const v = prompt('السعر الجديد لـ ' + p.name, p.price); if (!v) return; await post('/products/' + p.id + '/price', {amount:Number(v)}); load() }
   async function del(path, id) { await fetch(API + path + '/' + id, {method:'DELETE'}); load() }
   const total = products.reduce((s,p) => s + p.price * p.qty, 0)
   const totalDebt = customers.reduce((s,c) => s + c.debt, 0)
   const today = new Date().toISOString().slice(0,10)
   const totalToday = sales.filter(x => x.date.startsWith(today)).reduce((s,x) => s + x.total, 0)
   const totalSales = sales.reduce((s,x) => s + x.total, 0)
+  const [unlocked, setUnlocked] = useState(sessionStorage.getItem('ok') === '1')
+  function unlock() {
+    const saved = localStorage.getItem('pass')
+    if (!saved) { const v = prompt('أنشئ كلمة سر للتطبيق'); if (v) { localStorage.setItem('pass', v); sessionStorage.setItem('ok','1'); setUnlocked(true) } }
+    else { const v = prompt('ادخل كلمة السر'); if (v === saved) { sessionStorage.setItem('ok','1'); setUnlocked(true) } else alert('كلمة السر غلط') }
+  }
+  if (!unlocked) return <div dir="rtl" style={{fontFamily:'sans-serif',padding:40,textAlign:'center'}}><h1>نبراس - إدارة المحل</h1><button onClick={unlock}>فتح التطبيق</button></div>
   return (
     <div dir="rtl" style={{fontFamily:'sans-serif',padding:20,maxWidth:600,margin:'auto'}}>
       <h1>نبراس - إدارة المحل</h1>
@@ -64,7 +72,7 @@ function App() {
       {products.filter(p => p.name.includes(search)).map(p => (
         <div key={p.id} style={{border:'1px solid #ccc',borderRadius:8,padding:10,marginBottom:8}}>
           <b>{p.name}</b> - السعر: {p.price} - الكمية: {p.qty} {p.qty <= 5 ? '⚠️ قرب يخلص' : ''}
-          <button onClick={() => restock(p)}>زيادة</button><button onClick={() => del('/products', p.id)} style={{marginRight:10}}>حذف</button>
+          <button onClick={() => editPrice(p)}>تعديل السعر</button><button onClick={() => restock(p)}>زيادة</button><button onClick={() => del('/products', p.id)} style={{marginRight:10}}>حذف</button>
         </div>
       ))}
       <h3>مجموع قيمة المخزون: {total}</h3>

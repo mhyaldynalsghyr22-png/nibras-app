@@ -38,6 +38,9 @@ app.MapPost("/api/sales", async (SaleRequest r, Db db) =>
 });
 app.MapPost("/api/customers/{id}/pay", async (int id, PayRequest r, Db db) => { var c = await db.Customers.FindAsync(id); if (c is null) return Results.NotFound(); c.Debt = Math.Max(0, c.Debt - r.Amount); await db.SaveChangesAsync(); return Results.Ok(c); });
 app.MapPost("/api/products/{id}/restock", async (int id, PayRequest r, Db db) => { var p = await db.Products.FindAsync(id); if (p is null) return Results.NotFound(); p.Qty += r.Amount; await db.SaveChangesAsync(); return Results.Ok(p); });
+app.MapPost("/api/products/{id}/price", async (int id, PayRequest r, Db db) => { var p = await db.Products.FindAsync(id); if (p is null) return Results.NotFound(); p.Price = r.Amount; await db.SaveChangesAsync(); return Results.Ok(p); });
+app.UseStaticFiles();
+app.MapFallbackToFile("index.html");
 app.Run();
 class Db : DbContext { public Db(DbContextOptions<Db> o):base(o){} public DbSet<Product> Products=>Set<Product>(); public DbSet<Customer> Customers=>Set<Customer>(); public DbSet<Sale> Sales=>Set<Sale>(); }
 class Product { public int Id{get;set;} public string Name{get;set;}=""; public int Price{get;set;} public int Qty{get;set;} }
