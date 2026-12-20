@@ -1,22 +1,31 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
+
+const API = '/api/products'
 
 function App() {
-  const [products, setProducts] = useState([
-    { id: 1, name: 'سكر', price: 500, qty: 20 },
-    { id: 2, name: 'أرز', price: 1200, qty: 15 },
-    { id: 3, name: 'زيت', price: 2000, qty: 8 },
-  ])
+  const [products, setProducts] = useState([])
   const [name, setName] = useState('')
   const [price, setPrice] = useState('')
   const [qty, setQty] = useState('')
 
-  function addProduct() {
+  useEffect(() => {
+    fetch(API).then(r => r.json()).then(setProducts)
+  }, [])
+
+  async function addProduct() {
     if (!name || !price || !qty) return
-    setProducts([...products, { id: Date.now(), name, price: Number(price), qty: Number(qty) }])
+    const r = await fetch(API, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: 0, name, price: Number(price), qty: Number(qty) })
+    })
+    const p = await r.json()
+    setProducts([...products, p])
     setName(''); setPrice(''); setQty('')
   }
 
-  function deleteProduct(id) {
+  async function deleteProduct(id) {
+    await fetch(API + '/' + id, { method: 'DELETE' })
     setProducts(products.filter(p => p.id !== id))
   }
 

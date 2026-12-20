@@ -1,41 +1,38 @@
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
-// Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
-builder.Services.AddOpenApi();
+builder.Services.AddCors(options =>
+{
+    options.AddDefaultPolicy(policy =>
+        policy.AllowAnyOrigin().AllowAnyHeader().AllowAnyMethod());
+});
 
 var app = builder.Build();
+app.UseCors();
 
-// Configure the HTTP request pipeline.
-if (app.Environment.IsDevelopment())
+var products = new List<Product>
 {
-    app.MapOpenApi();
-}
-
-app.UseHttpsRedirection();
-
-var summaries = new[]
-{
-    "Freezing", "Bracing", "Chilly", "Cool", "Mild", "Warm", "Balmy", "Hot", "Sweltering", "Scorching"
+    new(1, "سكر", 500, 20),
+    new(2, "أرز", 1200, 15),
+    new(3, "زيت", 2000, 8),
 };
 
-app.MapGet("/weatherforecast", () =>
+app.MapGet("/api/products", () => products);
+
+app.MapPost("/api/products", (Product p) =>
 {
-    var forecast =  Enumerable.Range(1, 5).Select(index =>
-        new WeatherForecast
-        (
-            DateOnly.FromDateTime(DateTime.Now.AddDays(index)),
-            Random.Shared.Next(-20, 55),
-            summaries[Random.Shared.Next(summaries.Length)]
-        ))
-        .ToArray();
-    return forecast;
-})
-.WithName("GetWeatherForecast");
+    var product = p with { Id = products.Count == 0 ? 1 : products.Max(x => x.Id) + 1 };
+    products.Add(product);
+    return Results.Created($"/api/products/{product.Id}", product);
+});
+
+app.MapDelete("/api/products/{id}", (int id) =>
+{
+    var product = products.FirstOrDefault(x => x.Id == id);
+    if (product is null) return Results.NotFound();
+    products.Remove(product);
+    return Results.NoContent();
+});
 
 app.Run();
 
-record WeatherForecast(DateOnly Date, int TemperatureC, string? Summary)
-{
-    public int TemperatureF => 32 + (int)(TemperatureC / 0.5556);
-}
+record Product(int Id, string Name, int Price, int Qty);
