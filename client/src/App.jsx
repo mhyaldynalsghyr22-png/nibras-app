@@ -7,6 +7,7 @@ function App() {
   const [sales, setSales] = useState([])
   const [name, setName] = useState(''); const [price, setPrice] = useState(''); const [qty, setQty] = useState('')
   const [cname, setCname] = useState(''); const [phone, setPhone] = useState(''); const [debt, setDebt] = useState('')
+  const [search, setSearch] = useState('')
   const [sProduct, setSProduct] = useState(''); const [sCustomer, setSCustomer] = useState('0'); const [sQty, setSQty] = useState('1'); const [paid, setPaid] = useState(true)
   function load() {
     fetch(API + '/products').then(r => r.json()).then(setProducts)
@@ -27,6 +28,7 @@ function App() {
     load()
   }
   async function payDebt(c) { const v = prompt('كم دفع ' + c.name + '؟'); if (!v) return; await post('/customers/' + c.id + '/pay', {amount:Number(v)}); load() }
+  async function restock(p) { const v = prompt('كم زدت من ' + p.name + '؟'); if (!v) return; await post('/products/' + p.id + '/restock', {amount:Number(v)}); load() }
   async function del(path, id) { await fetch(API + path + '/' + id, {method:'DELETE'}); load() }
   const total = products.reduce((s,p) => s + p.price * p.qty, 0)
   const totalDebt = customers.reduce((s,c) => s + c.debt, 0)
@@ -34,6 +36,7 @@ function App() {
   return (
     <div dir="rtl" style={{fontFamily:'sans-serif',padding:20,maxWidth:600,margin:'auto'}}>
       <h1>نبراس - إدارة المحل</h1>
+      <input placeholder="بحث عن منتج أو عميل" value={search} onChange={e=>setSearch(e.target.value)} style={{width:'90%'}} />
       <h2>فاتورة بيع جديدة</h2>
       <select value={sProduct} onChange={e=>setSProduct(e.target.value)}>
         <option value="">اختر المنتج</option>
@@ -55,10 +58,10 @@ function App() {
       <h3>مجموع المبيعات: {totalSales}</h3>
       <hr />
       <h2>المنتجات</h2>
-      {products.map(p => (
+      {products.filter(p => p.name.includes(search)).map(p => (
         <div key={p.id} style={{border:'1px solid #ccc',borderRadius:8,padding:10,marginBottom:8}}>
           <b>{p.name}</b> - السعر: {p.price} - الكمية: {p.qty}
-          <button onClick={() => del('/products', p.id)} style={{marginRight:10}}>حذف</button>
+          <button onClick={() => restock(p)}>زيادة</button><button onClick={() => del('/products', p.id)} style={{marginRight:10}}>حذف</button>
         </div>
       ))}
       <h3>مجموع قيمة المخزون: {total}</h3>
@@ -69,7 +72,7 @@ function App() {
       <button onClick={addProduct}>إضافة</button>
       <hr />
       <h2>العملاء</h2>
-      {customers.map(c => (
+      {customers.filter(c => c.name.includes(search)).map(c => (
         <div key={c.id} style={{border:'1px solid #ccc',borderRadius:8,padding:10,marginBottom:8}}>
           <b>{c.name}</b> - التلفون: {c.phone} - الدين: {c.debt}
           <button onClick={() => payDebt(c)}>تسديد</button><button onClick={() => del('/customers', c.id)} style={{marginRight:10}}>حذف</button>
