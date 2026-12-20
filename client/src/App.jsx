@@ -16,6 +16,12 @@ function App() {
     setName(''); setPrice(''); setQty('')
   }
 
+  function deleteProduct(id) {
+    setProducts(products.filter(p => p.id !== id))
+  }
+
+  const total = products.reduce((sum, p) => sum + p.price * p.qty, 0)
+
   return (
     <div dir="rtl" style={{ fontFamily: 'sans-serif', padding: 20, maxWidth: 600, margin: 'auto' }}>
       <h1>نبراس - إدارة المحل</h1>
@@ -23,8 +29,10 @@ function App() {
       {products.map(p => (
         <div key={p.id} style={{ border: '1px solid #ccc', borderRadius: 8, padding: 10, marginBottom: 8 }}>
           <b>{p.name}</b> - السعر: {p.price} - الكمية: {p.qty}
+          <button onClick={() => deleteProduct(p.id)} style={{ marginRight: 10 }}>حذف</button>
         </div>
       ))}
+      <h3>مجموع قيمة المخزون: {total}</h3>
       <h2>إضافة منتج</h2>
       <input placeholder="اسم المنتج" value={name} onChange={e => setName(e.target.value)} />
       <input placeholder="السعر" type="number" value={price} onChange={e => setPrice(e.target.value)} />
