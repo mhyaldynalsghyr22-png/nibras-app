@@ -1,54 +1,86 @@
+import './App.css'
 import { useState, useEffect } from 'react'
-
-const API = '/api/products'
-
+const API = '/api'
 function App() {
   const [products, setProducts] = useState([])
-  const [name, setName] = useState('')
-  const [price, setPrice] = useState('')
-  const [qty, setQty] = useState('')
-
-  useEffect(() => {
-    fetch(API).then(r => r.json()).then(setProducts)
-  }, [])
-
-  async function addProduct() {
-    if (!name || !price || !qty) return
-    const r = await fetch(API, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ id: 0, name, price: Number(price), qty: Number(qty) })
-    })
-    const p = await r.json()
-    setProducts([...products, p])
-    setName(''); setPrice(''); setQty('')
+  const [customers, setCustomers] = useState([])
+  const [sales, setSales] = useState([])
+  const [name, setName] = useState(''); const [price, setPrice] = useState(''); const [qty, setQty] = useState('')
+  const [cname, setCname] = useState(''); const [phone, setPhone] = useState(''); const [debt, setDebt] = useState('')
+  const [sProduct, setSProduct] = useState(''); const [sCustomer, setSCustomer] = useState('0'); const [sQty, setSQty] = useState('1'); const [paid, setPaid] = useState(true)
+  function load() {
+    fetch(API + '/products').then(r => r.json()).then(setProducts)
+    fetch(API + '/customers').then(r => r.json()).then(setCustomers)
+    fetch(API + '/sales').then(r => r.json()).then(setSales)
   }
-
-  async function deleteProduct(id) {
-    await fetch(API + '/' + id, { method: 'DELETE' })
-    setProducts(products.filter(p => p.id !== id))
+  useEffect(load, [])
+  async function post(path, body) {
+    const r = await fetch(API + path, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body) })
+    return r
   }
-
-  const total = products.reduce((sum, p) => sum + p.price * p.qty, 0)
-
+  async function addProduct() { if (!name) return; await post('/products', {id:0,name,price:Number(price),qty:Number(qty)}); setName(''); setPrice(''); setQty(''); load() }
+  async function addCustomer() { if (!cname) return; await post('/customers', {id:0,name:cname,phone,debt:Number(debt||0)}); setCname(''); setPhone(''); setDebt(''); load() }
+  async function addSale() {
+    if (!sProduct) return
+    const r = await post('/sales', {productId:Number(sProduct),customerId:Number(sCustomer),qty:Number(sQty),paid})
+    if (!r.ok) { alert('الكمية غير متوفرة'); return }
+    load()
+  }
+  async function del(path, id) { await fetch(API + path + '/' + id, {method:'DELETE'}); load() }
+  const total = products.reduce((s,p) => s + p.price * p.qty, 0)
+  const totalDebt = customers.reduce((s,c) => s + c.debt, 0)
+  const totalSales = sales.reduce((s,x) => s + x.total, 0)
   return (
-    <div dir="rtl" style={{ fontFamily: 'sans-serif', padding: 20, maxWidth: 600, margin: 'auto' }}>
+    <div dir="rtl" style={{fontFamily:'sans-serif',padding:20,maxWidth:600,margin:'auto'}}>
       <h1>نبراس - إدارة المحل</h1>
+      <h2>فاتورة بيع جديدة</h2>
+      <select value={sProduct} onChange={e=>setSProduct(e.target.value)}>
+        <option value="">اختر المنتج</option>
+        {products.map(p => <option key={p.id} value={p.id}>{p.name} - {p.price} (متوفر {p.qty})</option>)}
+      </select>
+      <select value={sCustomer} onChange={e=>setSCustomer(e.target.value)}>
+        <option value="0">بدون عميل (نقدي)</option>
+        {customers.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+      </select>
+      <input placeholder="الكمية" type="number" value={sQty} onChange={e=>setSQty(e.target.value)} />
+      <label><input type="checkbox" checked={paid} onChange={e=>setPaid(e.target.checked)} /> دفع</label>
+      <button onClick={addSale}>بيع</button>
+      <h2>الفواتير</h2>
+      {sales.map(s => (
+        <div key={s.id} style={{border:'1px solid #ccc',borderRadius:8,padding:10,marginBottom:8}}>
+          <b>{s.productName}</b> × {s.qty} - {s.customerName} - المجموع: {s.total} - {s.paid ? 'مدفوع' : 'دين'} - {s.date}
+        </div>
+      ))}
+      <h3>مجموع المبيعات: {totalSales}</h3>
+      <hr />
       <h2>المنتجات</h2>
       {products.map(p => (
-        <div key={p.id} style={{ border: '1px solid #ccc', borderRadius: 8, padding: 10, marginBottom: 8 }}>
+        <div key={p.id} style={{border:'1px solid #ccc',borderRadius:8,padding:10,marginBottom:8}}>
           <b>{p.name}</b> - السعر: {p.price} - الكمية: {p.qty}
-          <button onClick={() => deleteProduct(p.id)} style={{ marginRight: 10 }}>حذف</button>
+          <button onClick={() => del('/products', p.id)} style={{marginRight:10}}>حذف</button>
         </div>
       ))}
       <h3>مجموع قيمة المخزون: {total}</h3>
       <h2>إضافة منتج</h2>
-      <input placeholder="اسم المنتج" value={name} onChange={e => setName(e.target.value)} />
-      <input placeholder="السعر" type="number" value={price} onChange={e => setPrice(e.target.value)} />
-      <input placeholder="الكمية" type="number" value={qty} onChange={e => setQty(e.target.value)} />
+      <input placeholder="اسم المنتج" value={name} onChange={e=>setName(e.target.value)} />
+      <input placeholder="السعر" type="number" value={price} onChange={e=>setPrice(e.target.value)} />
+      <input placeholder="الكمية" type="number" value={qty} onChange={e=>setQty(e.target.value)} />
       <button onClick={addProduct}>إضافة</button>
+      <hr />
+      <h2>العملاء</h2>
+      {customers.map(c => (
+        <div key={c.id} style={{border:'1px solid #ccc',borderRadius:8,padding:10,marginBottom:8}}>
+          <b>{c.name}</b> - التلفون: {c.phone} - الدين: {c.debt}
+          <button onClick={() => del('/customers', c.id)} style={{marginRight:10}}>حذف</button>
+        </div>
+      ))}
+      <h3>مجموع الديون: {totalDebt}</h3>
+      <h2>إضافة عميل</h2>
+      <input placeholder="اسم العميل" value={cname} onChange={e=>setCname(e.target.value)} />
+      <input placeholder="رقم التلفون" value={phone} onChange={e=>setPhone(e.target.value)} />
+      <input placeholder="الدين" type="number" value={debt} onChange={e=>setDebt(e.target.value)} />
+      <button onClick={addCustomer}>إضافة عميل</button>
     </div>
   )
 }
-
 export default App
