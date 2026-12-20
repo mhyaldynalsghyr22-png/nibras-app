@@ -32,6 +32,8 @@ function App() {
   async function del(path, id) { await fetch(API + path + '/' + id, {method:'DELETE'}); load() }
   const total = products.reduce((s,p) => s + p.price * p.qty, 0)
   const totalDebt = customers.reduce((s,c) => s + c.debt, 0)
+  const today = new Date().toISOString().slice(0,10)
+  const totalToday = sales.filter(x => x.date.startsWith(today)).reduce((s,x) => s + x.total, 0)
   const totalSales = sales.reduce((s,x) => s + x.total, 0)
   return (
     <div dir="rtl" style={{fontFamily:'sans-serif',padding:20,maxWidth:600,margin:'auto'}}>
@@ -55,12 +57,13 @@ function App() {
           <b>{s.productName}</b> × {s.qty} - {s.customerName} - المجموع: {s.total} - {s.paid ? 'مدفوع' : 'دين'} - {s.date}
         </div>
       ))}
+      <h3>مبيعات اليوم: {totalToday}</h3>
       <h3>مجموع المبيعات: {totalSales}</h3>
       <hr />
       <h2>المنتجات</h2>
       {products.filter(p => p.name.includes(search)).map(p => (
         <div key={p.id} style={{border:'1px solid #ccc',borderRadius:8,padding:10,marginBottom:8}}>
-          <b>{p.name}</b> - السعر: {p.price} - الكمية: {p.qty}
+          <b>{p.name}</b> - السعر: {p.price} - الكمية: {p.qty} {p.qty <= 5 ? '⚠️ قرب يخلص' : ''}
           <button onClick={() => restock(p)}>زيادة</button><button onClick={() => del('/products', p.id)} style={{marginRight:10}}>حذف</button>
         </div>
       ))}
