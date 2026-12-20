@@ -36,9 +36,12 @@ app.MapPost("/api/sales", async (SaleRequest r, Db db) =>
     await db.SaveChangesAsync();
     return Results.Created($"/api/sales/{s.Id}", s);
 });
+app.MapPost("/api/customers/{id}/pay", async (int id, PayRequest r, Db db) => { var c = await db.Customers.FindAsync(id); if (c is null) return Results.NotFound(); c.Debt = Math.Max(0, c.Debt - r.Amount); await db.SaveChangesAsync(); return Results.Ok(c); });
 app.Run();
 class Db : DbContext { public Db(DbContextOptions<Db> o):base(o){} public DbSet<Product> Products=>Set<Product>(); public DbSet<Customer> Customers=>Set<Customer>(); public DbSet<Sale> Sales=>Set<Sale>(); }
 class Product { public int Id{get;set;} public string Name{get;set;}=""; public int Price{get;set;} public int Qty{get;set;} }
 class Customer { public int Id{get;set;} public string Name{get;set;}=""; public string Phone{get;set;}=""; public int Debt{get;set;} }
 class Sale { public int Id{get;set;} public string ProductName{get;set;}=""; public string CustomerName{get;set;}=""; public int Qty{get;set;} public int Total{get;set;} public bool Paid{get;set;} public string Date{get;set;}=""; }
 record SaleRequest(int ProductId, int CustomerId, int Qty, bool Paid);
+
+record PayRequest(int Amount);

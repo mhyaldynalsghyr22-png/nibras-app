@@ -26,6 +26,7 @@ function App() {
     if (!r.ok) { alert('الكمية غير متوفرة'); return }
     load()
   }
+  async function payDebt(c) { const v = prompt('كم دفع ' + c.name + '؟'); if (!v) return; await post('/customers/' + c.id + '/pay', {amount:Number(v)}); load() }
   async function del(path, id) { await fetch(API + path + '/' + id, {method:'DELETE'}); load() }
   const total = products.reduce((s,p) => s + p.price * p.qty, 0)
   const totalDebt = customers.reduce((s,c) => s + c.debt, 0)
@@ -71,7 +72,7 @@ function App() {
       {customers.map(c => (
         <div key={c.id} style={{border:'1px solid #ccc',borderRadius:8,padding:10,marginBottom:8}}>
           <b>{c.name}</b> - التلفون: {c.phone} - الدين: {c.debt}
-          <button onClick={() => del('/customers', c.id)} style={{marginRight:10}}>حذف</button>
+          <button onClick={() => payDebt(c)}>تسديد</button><button onClick={() => del('/customers', c.id)} style={{marginRight:10}}>حذف</button>
         </div>
       ))}
       <h3>مجموع الديون: {totalDebt}</h3>
